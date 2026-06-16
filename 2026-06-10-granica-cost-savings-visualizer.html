@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Granica | Cost Savings Estimator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #1a2235;
+    --border: #2a3650;
+    --accent: #00c8ff;
+    --accent2: #7c3aed;
+    --green: #10b981;
+    --orange: #f59e0b;
+    --pink: #ec4899;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 18px;
+    color: white;
+  }
+
+  .logo-text {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-sub {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .badge {
+    background: linear-gradient(135deg, rgba(0,200,255,0.15), rgba(124,58,237,0.15));
+    border: 1px solid rgba(0,200,255,0.3);
+    color: var(--accent);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .controls {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    position: sticky;
+    top: 24px;
+  }
+
+  .controls h3 {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+
+  .control-group {
+    margin-bottom: 20px;
+  }
+
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  .control-label span { color: var(--muted); }
+  .control-label strong { color: var(--text); font-weight: 600; }
+  .control-val {
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 13px;
+    min-width: 45px;
+    text-align: right;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    border: 2px solid var(--bg);
+    box-shadow: 0 0 8px rgba(0,200,255,0.5);
+  }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+  .toggle-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+
+  .toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .toggle {
+    position: relative;
+    width: 36px;
+    height: 20px;
+  }
+
+  .toggle input { opacity: 0; width: 0; height: 0; }
+
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 20px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  .toggle-slider:before {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    left: 3px;
+    top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: 0.2s;
+  }
+
+  .toggle input:checked + .toggle-slider { background: var(--accent2); }
+  .toggle input:checked + .toggle-slider:before { transform: translateX(16px); }
+
+  .main-content {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .kpi-card.storage::before { background: var(--accent); }
+  .kpi-card.compute::before { background: var(--green); }
+  .kpi-card.egress::before { background: var(--orange); }
+  .kpi-card.llm::before { background: var(--pink); }
+
+  .kpi-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .kpi-value {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .kpi-card.storage .kpi-value { color: var(--accent); }
+  .kpi-card.compute .kpi-value { color: var(--green); }
+  .kpi-card.egress .kpi-value { color: var(--orange); }
+  .kpi-card.llm .kpi-value { color: var(--pink); }
+
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+  }
+
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .chart-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .chart-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .view-toggle {
+    display: flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .view-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .view-btn.active {
+    background: var(--accent2);
+    color: white;
+  }
+
+  .chart-wrap {
+    position: relative;
+    height: 360px;
+  }
+
+  .roi-banner {
+    background: linear-gradient(135deg, rgba(124,58,237,0.2), rgba(0,200,255,0.15));
+    border: 1px solid rgba(0,200,255,0.25);
+    border-radius: 12px;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .roi-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .roi-value {
+    font-size: 32px;
+    font-weight: 900;
+    color: white;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .roi-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .roi-right {
+    text-align: right;
+  }
+
+  .roi-pct {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(0,200,255,0.1);
+    border: 1px solid rgba(0,200,255,0.25);
+    border-radius: 6px;
+    padding: 4px 10px;
+    margin-bottom: 6px;
+    display: inline-block;
+  }
+
+  .source-note {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    padding-top: 6px;
+    opacity: 0.7;
+  }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .controls { position: static; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">G</div>
+    <div>
+      <div class="logo-text">Granica</div>
+      <div class="logo-sub">Cost Savings Estimator</div>
+    </div>
+  </div>
+  <div class="badge">CONFIDENTIAL — SALES USE ONLY</div>
+</header>
+
+<div class="layout">
+
+  <!-- Controls -->
+  <aside class="controls">
+    <h3>Assumptions</h3>
+
+    <div class="control-group">
+      <div class="control-label">
+        <span>Compression Ratio</span>
+        <span class="control-val" id="val-compression">50%</span>
+      </div>
+      <input type="range" id="compression" min="40" max="80" value="50" step="5">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+        <span>Conservative (40%)</span><span>Best Case (80%)</span>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">
+        <span>Compute / Storage Ratio</span>
+        <span class="control-val" id="val-compute-ratio">1.5×</span>
+      </div>
+      <input type="range" id="compute-ratio" min="0.5" max="4" value="1.5" step="0.5">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+        <span>Light (0.5×)</span><span>Heavy (4×)</span>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">
+        <span>Cloud Storage Rate</span>
+        <span class="control-val" id="val-storage-rate">$23</span>
+      </div>
+      <input type="range" id="storage-rate" min="18" max="30" value="23" step="1">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:4px">
+        <span>GCP/Azure ($18)</span><span>AWS ($30)</span>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="control-group">
+      <div class="control-label" style="margin-bottom:12px">
+        <span>Savings Categories</span>
+      </div>
+      <div class="toggle-group">
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <div class="dot" style="background:var(--accent)"></div>
+            S3 / Cloud Storage
+          </div>
+          <label class="toggle"><input type="checkbox" id="tog-storage" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <div class="dot" style="background:var(--green)"></div>
+            Compute (Query Cost)
+          </div>
+          <label class="toggle"><input type="checkbox" id="tog-compute" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <div class="dot" style="background:var(--orange)"></div>
+            Egress / Data Transfer
+          </div>
+          <label class="toggle"><input type="checkbox" id="tog-egress" checked><span class="toggle-slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-label">
+            <div class="dot" style="background:var(--pink)"></div>
+            LLM Token Reduction
+          </div>
+          <label class="toggle"><input type="checkbox" id="tog-llm" checked><span class="toggle-slider"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div style="font-size:11px;color:var(--muted);line-height:1.6">
+      <strong style="color:var(--text);display:block;margin-bottom:4px">Methodology</strong>
+      Based on Granica production deployments (1PB–100PB). Compute ratio = monthly query spend ÷ storage spend. Egress at 20% monthly transfer rate. LLM at 50% token reduction.
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+
+    <!-- KPI Cards -->
+    <div class="kpi-row">
+      <div class="kpi-card storage">
+        <div class="kpi-title">Storage Savings</div>
+        <div class="kpi-value" id="kpi-storage">—</div>
+        <div class="kpi-sub">50% avg compression</div>
+      </div>
+      <div class="kpi-card compute">
+        <div class="kpi-title">Compute Savings</div>
+        <div class="kpi-value" id="kpi-compute">—</div>
+        <div class="kpi-sub">15–35% query reduction</div>
+      </div>
+      <div class="kpi-card egress">
+        <div class="kpi-title">Egress Savings</div>
+        <div class="kpi-value" id="kpi-egress">—</div>
+        <div class="kpi-sub">2× lower transfer costs</div>
+      </div>
+      <div class="kpi-card llm">
+        <div class="kpi-title">LLM Token Savings</div>
+        <div class="kpi-value" id="kpi-llm">—</div>
+        <div class="kpi-sub">Up to 50% token reduction</div>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Monthly Cost Savings by Data Lake Size</div>
+          <div class="chart-sub">Multi-cloud blended rates · Stacked by savings category · Log scale</div>
+        </div>
+        <div class="view-toggle">
+          <button class="view-btn active" id="btn-monthly" onclick="setView('monthly')">Monthly</button>
+          <button class="view-btn" id="btn-annual" onclick="setView('annual')">Annual</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="mainChart"></canvas>
+      </div>
+    </div>
+
+    <!-- ROI Banner -->
+    <div class="roi-banner">
+      <div>
+        <div class="roi-label">Estimated Annual ROI @ 1 PB</div>
+        <div class="roi-value" id="roi-value">—</div>
+        <div class="roi-note" id="roi-note">—</div>
+      </div>
+      <div class="roi-right">
+        <div class="roi-pct" id="roi-pct">—</div>
+        <div style="font-size:11px;color:var(--muted)">of total cloud spend</div>
+      </div>
+    </div>
+
+    <div class="source-note">
+      Sources: Granica customer deployments · AWS/GCP/Azure public pricing · Granica.ai production benchmarks
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ─── Data ───────────────────────────────────────────────────────────────────
+const sizes_tb = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
+const labels   = ['10 TB','25 TB','50 TB','100 TB','250 TB','500 TB','1 PB','2.5 PB','5 PB','10 PB','25 PB','50 PB','100 PB'];
+
+// ─── State ───────────────────────────────────────────────────────────────────
+let view = 'monthly';
+let params = {
+  compression: 0.50,
+  computeRatio: 1.5,
+  storageRate: 23,
+  showStorage: true,
+  showCompute: true,
+  showEgress: true,
+  showLlm: true,
+};
+
+// ─── Calculations ────────────────────────────────────────────────────────────
+function calcSavings(tb, p) {
+  const storageCost = tb * p.storageRate;                    // $/mo
+  const computeCost = storageCost * p.computeRatio;          // $/mo
+  const egressCost  = tb * 90 * 0.20;                        // 20% of data at $90/TB transferred
+  const llmCost     = storageCost * 0.25;                    // LLM spend ≈ 25% of storage spend
+
+  const storageSaving = p.showStorage ? storageCost * p.compression : 0;
+  const computeSaving = p.showCompute ? computeCost * 0.25 : 0;           // 25% query cost reduction
+  const egressSaving  = p.showEgress  ? egressCost  * p.compression * 0.5 : 0;  // half of compressed egress
+  const llmSaving     = p.showLlm     ? llmCost     * 0.50 : 0;           // 50% token reduction
+
+  return { storageSaving, computeSaving, egressSaving, llmSaving };
+}
+
+function fmtMoney(val, annual) {
+  let v = annual ? val * 12 : val;
+  if (v >= 1e6) return '$' + (v/1e6).toFixed(1) + 'M';
+  if (v >= 1e3) return '$' + Math.round(v/1000) + 'K';
+  return '$' + Math.round(v);
+}
+
+// ─── Chart ───────────────────────────────────────────────────────────────────
+const ctx = document.getElementById('mainChart').getContext('2d');
+const chart = new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      { label: 'S3 / Cloud Storage', data: [], backgroundColor: 'rgba(0,200,255,0.75)', borderColor: 'rgba(0,200,255,1)', borderWidth: 0, borderRadius: 2 },
+      { label: 'Compute (Query)',     data: [], backgroundColor: 'rgba(16,185,129,0.75)', borderColor: 'rgba(16,185,129,1)', borderWidth: 0, borderRadius: 2 },
+      { label: 'Egress / Transfer',   data: [], backgroundColor: 'rgba(245,158,11,0.75)', borderColor: 'rgba(245,158,11,1)', borderWidth: 0, borderRadius: 2 },
+      { label: 'LLM Token Savings',   data: [], backgroundColor: 'rgba(236,72,153,0.75)', borderColor: 'rgba(236,72,153,1)', borderWidth: 0, borderRadius: 2 },
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 400 },
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        position: 'top',
+        labels: {
+          color: '#94a3b8',
+          font: { size: 12, family: "'Segoe UI', system-ui, sans-serif" },
+          padding: 16,
+          usePointStyle: true,
+          pointStyleWidth: 10,
+        }
+      },
+      tooltip: {
+        backgroundColor: '#1a2235',
+        borderColor: '#2a3650',
+        borderWidth: 1,
+        titleColor: '#e2e8f0',
+        bodyColor: '#94a3b8',
+        padding: 12,
+        callbacks: {
+          label: function(ctx) {
+            const v = view === 'annual' ? ctx.raw * 12 : ctx.raw;
+            if (v >= 1e6) return `  ${ctx.dataset.label}: $${(v/1e6).toFixed(2)}M`;
+            if (v >= 1e3) return `  ${ctx.dataset.label}: $${Math.round(v/1000)}K`;
+            return `  ${ctx.dataset.label}: $${Math.round(v)}`;
+          },
+          afterBody: function(items) {
+            const total = items.reduce((s,i) => s + i.raw, 0);
+            const v = view === 'annual' ? total * 12 : total;
+            const label = view === 'annual' ? 'Annual Total' : 'Monthly Total';
+            if (v >= 1e6) return [``, `  ─────────────────────`, `  ${label}: $${(v/1e6).toFixed(2)}M`];
+            if (v >= 1e3) return [``, `  ─────────────────────`, `  ${label}: $${Math.round(v/1000)}K`];
+            return [``, `  ─────────────────────`, `  ${label}: $${Math.round(v)}`];
+          }
+        }
+      }
+    },
+    scales: {
+      x: {
+        stacked: true,
+        grid: { color: 'rgba(42,54,80,0.5)', drawBorder: false },
+        ticks: { color: '#64748b', font: { size: 11 } }
+      },
+      y: {
+        stacked: true,
+        grid: { color: 'rgba(42,54,80,0.5)', drawBorder: false },
+        ticks: {
+          color: '#64748b',
+          font: { size: 11 },
+          callback: function(val) {
+            const v = view === 'annual' ? val * 12 : val;
+            if (v >= 1e6) return '$' + (v/1e6).toFixed(1) + 'M';
+            if (v >= 1e3) return '$' + Math.round(v/1000) + 'K';
+            return '$' + val;
+          }
+        }
+      }
+    }
+  }
+});
+
+// ─── Update ───────────────────────────────────────────────────────────────────
+function update() {
+  const datasets = [[], [], [], []];
+  let kpi = { storageSaving:0, computeSaving:0, egressSaving:0, llmSaving:0 };
+
+  sizes_tb.forEach((tb, i) => {
+    const s = calcSavings(tb, params);
+    datasets[0].push(s.storageSaving);
+    datasets[1].push(s.computeSaving);
+    datasets[2].push(s.egressSaving);
+    datasets[3].push(s.llmSaving);
+    if (tb === 1000) kpi = s; // 1 PB reference point for KPI cards
+  });
+
+  chart.data.datasets[0].data = datasets[0];
+  chart.data.datasets[1].data = datasets[1];
+  chart.data.datasets[2].data = datasets[2];
+  chart.data.datasets[3].data = datasets[3];
+  chart.update();
+
+  // KPI cards (monthly)
+  document.getElementById('kpi-storage').textContent = fmtMoney(kpi.storageSaving * 12, false) + '/yr';
+  document.getElementById('kpi-compute').textContent = fmtMoney(kpi.computeSaving * 12, false) + '/yr';
+  document.getElementById('kpi-egress').textContent  = fmtMoney(kpi.egressSaving  * 12, false) + '/yr';
+  document.getElementById('kpi-llm').textContent     = fmtMoney(kpi.llmSaving     * 12, false) + '/yr';
+
+  // ROI banner (1PB)
+  const totalMonthly = kpi.storageSaving + kpi.computeSaving + kpi.egressSaving + kpi.llmSaving;
+  const totalAnnual  = totalMonthly * 12;
+  const totalSpend   = (1000 * params.storageRate) * (1 + params.computeRatio) * 12;
+  const pct          = Math.round((totalAnnual / totalSpend) * 100);
+
+  document.getElementById('roi-value').textContent = fmtMoney(totalAnnual, false);
+  document.getElementById('roi-note').textContent  = `Estimated annual savings on a 1 PB data lake`;
+  document.getElementById('roi-pct').textContent   = `~${pct}% savings`;
+}
+
+// ─── View toggle ──────────────────────────────────────────────────────────────
+function setView(v) {
+  view = v;
+  document.getElementById('btn-monthly').classList.toggle('active', v === 'monthly');
+  document.getElementById('btn-annual').classList.toggle('active', v === 'annual');
+  chart.options.scales.y.ticks.callback = function(val) {
+    const vv = v === 'annual' ? val * 12 : val;
+    if (vv >= 1e6) return '$' + (vv/1e6).toFixed(1) + 'M';
+    if (vv >= 1e3) return '$' + Math.round(vv/1000) + 'K';
+    return '$' + val;
+  };
+  chart.update();
+}
+
+// ─── Slider wiring ────────────────────────────────────────────────────────────
+document.getElementById('compression').addEventListener('input', e => {
+  params.compression = +e.target.value / 100;
+  document.getElementById('val-compression').textContent = e.target.value + '%';
+  update();
+});
+
+document.getElementById('compute-ratio').addEventListener('input', e => {
+  params.computeRatio = +e.target.value;
+  document.getElementById('val-compute-ratio').textContent = e.target.value + '×';
+  update();
+});
+
+document.getElementById('storage-rate').addEventListener('input', e => {
+  params.storageRate = +e.target.value;
+  document.getElementById('val-storage-rate').textContent = '$' + e.target.value;
+  update();
+});
+
+// ─── Toggle wiring ────────────────────────────────────────────────────────────
+['storage','compute','egress','llm'].forEach(key => {
+  document.getElementById('tog-' + key).addEventListener('change', e => {
+    params['show' + key.charAt(0).toUpperCase() + key.slice(1)] = e.target.checked;
+    chart.data.datasets[['storage','compute','egress','llm'].indexOf(key)].hidden = !e.target.checked;
+    update();
+  });
+});
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+update();
+</script>
+</body>
+</html>
